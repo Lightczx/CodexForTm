@@ -1,0 +1,3 @@
+[submodule "TrafficMonitorCodexQuota/third_party/TrafficMonitorSDK"]
+	path = TrafficMonitorCodexQuota/third_party/TrafficMonitorSDK
+	url = https://github.com/zhongyang219/TrafficMonitor.git
