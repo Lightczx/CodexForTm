@@ -81,6 +81,14 @@ int main() {
         return 1;
     }
 
+    const auto* weekly_window = CodexUsageClient::FindWeeklyWindow(snapshot);
+    if (!Check(
+            weekly_window == &*snapshot.secondary_window &&
+                weekly_window->reset_at == 1762650589,
+            "Weekly window should be the 7-day secondary window")) {
+        return 1;
+    }
+
     const auto details = CodexUsageClient::ParseResetCreditDetailsForTesting(R"JSON(
         {
           "available_count": 2,
@@ -130,7 +138,21 @@ int main() {
         {"rate_limit":{"primary_window":{"used_percent":0},"secondary_window":null}}
     )JSON");
     if (!Check(null_secondary.ok, "Null secondary payload did not parse") ||
-        !Check(!null_secondary.secondary_window.has_value(), "Null secondary window was not handled")) {
+        !Check(!null_secondary.secondary_window.has_value(), "Null secondary window was not handled") ||
+        !Check(
+            CodexUsageClient::FindWeeklyWindow(null_secondary) == nullptr,
+            "A response without a weekly window should report none")) {
+        return 1;
+    }
+
+    const auto weekly_primary = CodexUsageClient::ParseResponseForTesting(R"JSON(
+        {"rate_limit":{
+          "primary_window":{"used_percent":10,"limit_window_seconds":604800,"reset_at":1762650589},
+          "secondary_window":{"used_percent":20,"limit_window_seconds":18000,"reset_at":1762147153}}}
+    )JSON");
+    if (!Check(
+            CodexUsageClient::FindWeeklyWindow(weekly_primary) == &*weekly_primary.primary_window,
+            "Weekly window should be found by window length, not by position")) {
         return 1;
     }
 

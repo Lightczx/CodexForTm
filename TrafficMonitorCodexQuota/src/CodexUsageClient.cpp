@@ -1012,6 +1012,18 @@ UsageSnapshot CodexUsageClient::Fetch() const {
     return snapshot;
 }
 
+const RateLimitWindow* CodexUsageClient::FindWeeklyWindow(const UsageSnapshot& snapshot) {
+    constexpr std::int64_t kDaySeconds = 24 * 60 * 60;
+    constexpr std::int64_t kWeekSeconds = 7 * kDaySeconds;
+    for (const auto* window : {&snapshot.primary_window, &snapshot.secondary_window}) {
+        if (window->has_value() && (*window)->window_seconds.has_value() &&
+            std::abs(*(*window)->window_seconds - kWeekSeconds) <= kDaySeconds) {
+            return &**window;
+        }
+    }
+    return nullptr;
+}
+
 std::wstring CodexUsageClient::BuildUsageUrlForTesting(const std::wstring& base_url) {
     return BuildUsageUrl(base_url);
 }

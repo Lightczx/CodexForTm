@@ -49,6 +49,9 @@ public:
     // Reads the current user's Codex configuration and performs one read-only usage request.
     UsageSnapshot Fetch() const;
 
+    // Returns the rate-limit window whose length is one week, or null if the server reported none.
+    static const RateLimitWindow* FindWeeklyWindow(const UsageSnapshot& snapshot);
+
     // Small pure helpers kept public so the response contract can be unit tested without secrets.
     static std::wstring BuildUsageUrlForTesting(const std::wstring& base_url);
     static std::wstring BuildResetCreditDetailsUrlForTesting(const std::wstring& base_url);

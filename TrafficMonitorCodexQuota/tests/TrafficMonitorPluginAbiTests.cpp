@@ -11,6 +11,7 @@
 
 #include <cwchar>
 #include <cstdio>
+#include <string>
 
 namespace {
 
@@ -51,7 +52,7 @@ int wmain(int argc, wchar_t* argv[]) {
         return 1;
     }
 
-    for (int index = 0; index < 4; ++index) {
+    for (int index = 0; index < 5; ++index) {
         IPluginItem* item = plugin->GetItem(index);
         if (!Check(item != nullptr, "Plugin item is null") ||
             !Check(item->GetItemName() != nullptr, "Plugin item name is null") ||
@@ -62,15 +63,22 @@ int wmain(int argc, wchar_t* argv[]) {
             FreeLibrary(module);
             return 1;
         }
-        if (index == 2 &&
+        if ((index == 2 || index == 4) &&
             !Check(
                 std::wcscmp(item->GetItemValueSampleText(), L"2026-08-30 12:34:56") == 0,
                 "Reset item sample should be an exact timestamp")) {
             FreeLibrary(module);
             return 1;
         }
+        if (index == 4 &&
+            !Check(
+                std::wcscmp(item->GetItemId(), L"CodexWeeklyReset") == 0,
+                "Weekly reset item id should stay stable")) {
+            FreeLibrary(module);
+            return 1;
+        }
     }
-    if (!Check(plugin->GetItem(4) == nullptr, "Out-of-range item should be null")) {
+    if (!Check(plugin->GetItem(5) == nullptr, "Out-of-range item should be null")) {
         FreeLibrary(module);
         return 1;
     }
@@ -105,6 +113,20 @@ int wmain(int argc, wchar_t* argv[]) {
             !Check(
                 std::wcsstr(tooltip, L"重置额度明细：") != nullptr,
                 "Live tooltip should include reset-credit details")) {
+            std::fwprintf(stderr, L"%ls\n", tooltip);
+            FreeLibrary(module);
+            return 1;
+        }
+
+        const wchar_t* weekly_time = std::wcsstr(tooltip, L"\n周额度重置：");
+        std::wstring expected_weekly_value = L"--";
+        if (weekly_time != nullptr) {
+            weekly_time += std::wcslen(L"\n周额度重置：");
+            expected_weekly_value.assign(weekly_time, std::wcschr(weekly_time, L'\n'));
+        }
+        if (!Check(
+                std::wcscmp(plugin->GetItem(4)->GetItemValueText(), expected_weekly_value.c_str()) == 0,
+                "Live weekly reset item should match the tooltip's weekly reset time")) {
             std::fwprintf(stderr, L"%ls\n", tooltip);
             FreeLibrary(module);
             return 1;

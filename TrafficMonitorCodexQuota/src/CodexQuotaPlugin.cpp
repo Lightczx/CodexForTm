@@ -29,6 +29,7 @@ enum class ItemKind {
     Secondary,
     Reset,
     Credits,
+    WeeklyReset,
 };
 
 class CodexQuotaPlugin;
@@ -234,6 +235,8 @@ public:
             return &reset_;
         case 3:
             return &credits_;
+        case 4:
+            return &weekly_reset_;
         default:
             return nullptr;
         }
@@ -286,7 +289,9 @@ private:
         : primary_(*this, ItemKind::Primary, L"Codex 主额度", L"CodexPrimary", L"主额度:", L"100%"),
           secondary_(*this, ItemKind::Secondary, L"Codex 次级额度", L"CodexSecondary", L"次级额度:", L"100%"),
           reset_(*this, ItemKind::Reset, L"Codex 重置时间", L"CodexReset", L"重置时间:", L"2026-08-30 12:34:56"),
-          credits_(*this, ItemKind::Credits, L"Codex 重置额度", L"CodexCredits", L"重置次数:", L"99") {
+          credits_(*this, ItemKind::Credits, L"Codex 重置额度", L"CodexCredits", L"重置次数:", L"99"),
+          weekly_reset_(*this, ItemKind::WeeklyReset, L"Codex 周额度重置时间", L"CodexWeeklyReset",
+              L"周额度重置:", L"2026-08-30 12:34:56") {
         values_.fill(L"--");
     }
 
@@ -370,6 +375,14 @@ private:
             values_[static_cast<std::size_t>(ItemKind::Reset)] = L"--";
         }
 
+        const auto* weekly_window = codex_quota::CodexUsageClient::FindWeeklyWindow(snapshot_);
+        std::optional<std::int64_t> weekly_reset;
+        if (weekly_window != nullptr) {
+            weekly_reset = weekly_window->reset_at;
+        }
+        values_[static_cast<std::size_t>(ItemKind::WeeklyReset)] =
+            weekly_reset.has_value() ? FormatResetAt(*weekly_reset) : L"--";
+
         tooltip_ = L"Codex 额度";
         if (!snapshot_.plan_type.empty()) {
             tooltip_ += L"\n套餐：";
@@ -389,6 +402,10 @@ private:
         if (earliest_reset.has_value()) {
             tooltip_ += L"\n下次重置：";
             tooltip_ += FormatResetAt(*earliest_reset);
+        }
+        if (weekly_reset.has_value()) {
+            tooltip_ += L"\n周额度重置：";
+            tooltip_ += FormatResetAt(*weekly_reset);
         }
         tooltip_ += snapshot_.allowed ? L"\n状态：可用" : L"\n状态：暂不可用";
         if (snapshot_.limit_reached) {
@@ -415,12 +432,13 @@ private:
     std::chrono::steady_clock::time_point last_attempt_{};
     std::time_t last_success_ = 0;
     std::wstring last_error_;
-    std::array<std::wstring, 4> values_;
+    std::array<std::wstring, 5> values_;
     std::wstring tooltip_;
     QuotaItem primary_;
     QuotaItem secondary_;
     QuotaItem reset_;
     QuotaItem credits_;
+    QuotaItem weekly_reset_;
 };
 
 const wchar_t* QuotaItem::GetItemName() const {
